@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>EKONOMI-RYMDEN | Samhällsekonomi & Privatekonomi</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg-space: #060913;
+    --bg-panel: rgba(13, 20, 38, 0.94);
+    --neon-cyan: #00f0ff;
+    --neon-emerald: #10b981;
+    --neon-gold: #f59e0b;
+    --neon-purple: #a855f7;
+    --neon-red: #ef4444;
+    --kahoot-red: #e21b3c;
+    --kahoot-blue: #1368ce;
+    --kahoot-yellow: #d89e00;
+    --kahoot-green: #26890c;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    background-color: var(--bg-space);
+    color: #f8fafc;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #game-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Top HUD */
+  #hud {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: 12px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: linear-gradient(180deg, rgba(6,9,19,0.92) 0%, rgba(6,9,19,0) 100%);
+    pointer-events: none;
+    z-index: 10;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .hud-box {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 10px;
+    padding: 6px 14px;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.12);
+  }
+
+  .hud-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #94a3b8;
+    font-weight: 700;
+  }
+
+  .hud-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .hud-val.gold { color: var(--neon-gold); }
+  .hud-val.cyan { color: var(--neon-cyan); }
+  .hud-val.emerald { color: var(--neon-emerald); }
+
+  .shields-display {
+    display: flex;
+    gap: 5px;
+    font-size: 18px;
+    margin-top: 2px;
+  }
+
+  .hud-btn {
+    pointer-events: auto;
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #e2e8f0;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .hud-btn:hover {
+    background: rgba(51, 65, 85, 0.95);
+    border-color: var(--neon-cyan);
+  }
+
+  /* Boss Warning Banner */
+  #boss-banner {
+    position: absolute;
+    top: 85px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(90deg, rgba(185,28,28,0.9), rgba(245,158,11,0.9), rgba(185,28,28,0.9));
+    border: 2px solid #fef08a;
+    padding: 10px 28px;
+    border-radius: 999px;
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+    box-shadow: 0 0 25px rgba(239, 68, 68, 0.8);
+    z-index: 15;
+    display: none;
+    animation: pulseWarn 0.8s infinite alternate;
+    white-space: nowrap;
+  }
+
+  @keyframes pulseWarn {
+    from { transform: translateX(-50%) scale(0.97); }
+    to { transform: translateX(-50%) scale(1.04); }
+  }
+
+  /* Touch controls for mobile/tablet */
+  #touch-controls {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    right: 16px;
+    display: none;
+    justify-content: space-between;
+    z-index: 12;
+    pointer-events: none;
+  }
+
+  @media (pointer: coarse), (max-width: 768px) {
+    #touch-controls { display: flex; }
+  }
+
+  .touch-group {
+    display: flex;
+    gap: 12px;
+    pointer-events: auto;
+  }
+
+  .touch-btn {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.78);
+    border: 2px solid rgba(0, 240, 255, 0.45);
+    color: #fff;
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    active: scale(0.92);
+  }
+  .touch-btn.fire {
+    width: 72px;
+    height: 72px;
+    border-color: rgba(245, 158, 11, 0.7);
+    background: rgba(245, 158, 11, 0.25);
+  }
+
+  /* Overlays */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 8, 18, 0.88);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .card {
+    background: var(--bg-panel);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    border-radius: 20px;
+    max-width: 780px;
+    width: 100%;
+    padding: 28px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.85), 0 0 40px rgba(16, 185, 129, 0.15);
+    text-align: center;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+
+  .game-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(26px, 4.5vw, 44px);
+    font-weight: 900;
+    background: linear-gradient(90deg, #10b981, #00f0ff, #f59e0b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    color: #cbd5e1;
+    font-size: 15px;
+    margin-bottom: 20px;
+  }
+
+  /* Difficulty selector */
+  .diff-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 16px 0 22px;
+  }
+
+  @media (max-width: 620px) {
+    .diff-grid { grid-template-columns: 1fr; }
+  }
+
+  .diff-card {
+    background: rgba(30, 41, 59, 0.7);
+    border: 2px solid rgba(148, 163, 184, 0.25);
+    border-radius: 14px;
+    padding: 14px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+  }
+
+  .diff-card:hover {
+    border-color: rgba(0, 240, 255, 0.6);
+    transform: translateY(-2px);
+  }
+
+  .diff-card.selected {
+    border-color: var(--neon-emerald);
+    background: rgba(16, 185, 129, 0.16);
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.25);
+  }
+
+  .diff-title {
+    font-weight: 800;
+    font-size: 16px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .diff-desc {
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.4;
+  }
+
+  .highscore-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    padding: 10px 20px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    font-size: 14px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    border: none;
+    padding: 14px 34px;
+    font-size: 17px;
+    font-weight: 800;
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 1px;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 6px 25px rgba(16, 185, 129, 0.45);
+    transition: all 0.2s;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(16, 185, 129, 0.65);
+  }
+
+  .btn-secondary {
+    background: rgba(30, 41, 59, 0.9);
+    color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    padding: 12px 22px;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--neon-cyan);
+    color: #fff;
+  }
+
+  .controls-hint {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 18px;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+
+  .key-badge {
+    background: rgba(30, 41, 59, 0.95);
+    border: 1px solid rgba(148, 163, 184, 0.4);
+    padding: 2px 8px;
+    border-radius: 5px;
+    color: #f8fafc;
+    font-weight: 700;
+  }
+
+  /* Kahoot Modal */
+  .kahoot-card {
+    max-width: 820px;
+    border-color: rgba(0, 240, 255, 0.5);
+  }
+
+  .kahoot-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+
+  .cat-pill {
+    background: rgba(16, 185, 129, 0.2);
+    border: 1px solid rgba(16, 185, 129, 0.5);
+    color: #6ee7b7;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .boss-pill {
+    background: rgba(239, 68, 68, 0.25);
+    border: 1px solid #ef4444;
+    color: #fca5a5;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    font-family: 'Orbitron', sans-serif;
+  }
+
+  .timer-bar-bg {
+    width: 100%;
+    height: 10px;
+    background: rgba(30, 41, 59, 0.9);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+
+  .timer-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981);
+    transition: width 0.1s linear;
+  }
+
+  .question-text {
+    font-size: clamp(18px, 2.5vw, 23px);
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.35;
+    margin-bottom: 22px;
+    padding: 14px;
+    background: rgba(15, 23, 42, 0.8);
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .answers-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 640px) {
+    .answers-grid { grid-template-columns: 1fr; }
+  }
+
+  .ans-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.15s, filter 0.15s, opacity 0.2s;
+    box-shadow: 0 5px 0 rgba(0,0,0,0.35);
+    line-height: 1.3;
+  }
+
+  .ans-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+  }
+
+  .ans-btn:active:not(:disabled) {
+    transform: translateY(2px);
+  }
+
+  .ans-btn.red { background: var(--kahoot-red); }
+  .ans-btn.blue { background: var(--kahoot-blue); }
+  .ans-btn.yellow { background: var(--kahoot-yellow); }
+  .ans-btn.green { background: var(--kahoot-green); }
+
+  .ans-btn.dimmed {
+    opacity: 0.32;
+    transform: scale(0.98);
+  }
+
+  .ans-btn.correct-highlight {
+    outline: 4px solid #fff;
+    box-shadow: 0 0 28px #10b981;
+    transform: scale(1.02);
+    opacity: 1 !important;
+  }
+
+  .shape-icon {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    background: rgba(0,0,0,0.22);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 900;
+  }
+
+  .feedback-box {
+    margin-top: 18px;
+    padding: 16px;
+    border-radius: 14px;
+    text-align: left;
+    animation: fadeIn 0.25s ease;
+  }
+
+  .feedback-box.ok {
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid #10b981;
+  }
+
+  .feedback-box.err {
+    background: rgba(239, 68, 68, 0.18);
+    border: 1px solid #ef4444;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Study Guide Modal */
+  .guide-controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    flex: 1;
+    min-width: 200px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.9);
+    color: #fff;
+    font-size: 14px;
+  }
+
+  .filter-pills {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .filter-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: rgba(30, 41, 59, 0.7);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .filter-pill.active {
+    background: var(--neon-emerald);
+    color: #042f2e;
+    border-color: var(--neon-emerald);
+  }
+
+  .guide-list {
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 55vh;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .guide-item {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+
+  .guide-q {
+    font-weight: 700;
+    font-size: 14px;
+    color: #f8fafc;
+    margin-bottom: 4px;
+  }
+
+  .guide-a {
+    color: #34d399;
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 3px;
+  }
+
+  .guide-exp {
+    color: #94a3b8;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-group">
+      <div class="hud-box">
+        <div class="hud-label">Poäng</div>
+        <div class="hud-val gold" id="hud-score">0</div>
+      </div>
+      <div class="hud-box">
+        <div class="hud-label">Ditt Rekord</div>
+        <div class="hud-val cyan" id="hud-highscore">0</div>
+      </div>
+      <div class="hud-box">
+        <div class="hud-label">Rätta Svar</div>
+        <div class="hud-val emerald" id="hud-solved">0 / 59</div>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <div class="hud-box">
+        <div class="hud-label">Sköldar & Vapen</div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="shields-display" id="hud-shields">🛡️🛡️🛡️</div>
+          <span id="hud-weapon" style="font-size:11px; font-weight:800; color:#38bdf8;">ENKEL</span>
+        </div>
+      </div>
+      <button class="hud-btn" onclick="openStudyGuide()">📖 Studieguide (59)</button>
+    </div>
+  </div>
+
+  <div id="boss-banner">⚠️ RIKSBANKENS VALV-BOSS! SKJUT NER SKÖLDEN! ⚠️</div>
+
+  <!-- Touch controls -->
+  <div id="touch-controls">
+    <div class="touch-group">
+      <button class="touch-btn" id="btn-left">◀</button>
+      <button class="touch-btn" id="btn-right">▶</button>
+    </div>
+    <div class="touch-group">
+      <button class="touch-btn fire" id="btn-fire">🔥</button>
+    </div>
+  </div>
+
+  <!-- START SCREEN -->
+  <div id="start-overlay" class="overlay">
+    <div class="card">
+      <div class="game-title">EKONOMI-RYMDEN</div>
+      <p class="subtitle">Träna inför provet i <strong>Samhällsekonomi & Privatekonomi</strong> (59 frågor) i ett oändligt arkadäventyr!</p>
+
+      <div class="highscore-banner">
+        <span>🏆 Ditt personliga rekord: <strong id="start-highscore" style="color:#f59e0b;">0 p</strong></span>
+        <span>•</span>
+        <span>✅ Bästa svit: <strong id="start-best-solved" style="color:#10b981;">0 frågor</strong></span>
+      </div>
+
+      <div style="text-align:left; font-size:13px; font-weight:700; color:#cbd5e1;">Välj svårighetsgrad:</div>
+      <div class="diff-grid">
+        <div class="diff-card" data-diff="calm" onclick="selectDifficulty('calm')">
+          <div class="diff-title" style="color:#34d399;">🌱 Lugn <span>1.0x</span></div>
+          <div class="diff-desc">Långsamma fiender och 4 startsköldar. Ingen tidspress på frågorna – perfekt för att läsa i lugn och ro.</div>
+        </div>
+        <div class="diff-card selected" data-diff="normal" onclick="selectDifficulty('normal')">
+          <div class="diff-title" style="color:#38bdf8;">🚀 Normal <span>1.2x</span></div>
+          <div class="diff-desc">Klassisk arkadfart och 3 startsköldar. Ingen tidspress på frågorna – bra balans mellan action och provträning.</div>
+        </div>
+        <div class="diff-card" data-diff="veteran" onclick="selectDifficulty('veteran')">
+          <div class="diff-title" style="color:#f87171;">🔥 Veteran <span>1.5x</span></div>
+          <div class="diff-desc">Snabba fiender och tät eldgivning i rymden. Ger 1.5x poäng för maximal highscore!</div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn-primary" onclick="startGame()">STARTA UPPDRAGET</button>
+        <button class="btn-secondary" onclick="openStudyGuide()">📖 Läs på alla 59 frågor</button>
+      </div>
+
+      <div class="controls-hint">
+        <span><span class="key-badge">◀</span> <span class="key-badge">▶</span> eller <span class="key-badge">A</span> <span class="key-badge">D</span> Styr skeppet</span>
+        <span><span class="key-badge">MELLANSLAG</span> Skjut</span>
+        <span><span class="key-badge">1</span>–<span class="key-badge">4</span> Svara snabbt på Kahoot-frågor</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- KAHOOT QUESTION OVERLAY -->
+  <div id="question-overlay" class="overlay hidden">
+    <div class="card kahoot-card">
+      <div class="kahoot-header">
+        <span class="cat-pill" id="q-category">Privatekonomi</span>
+        <span class="boss-pill hidden" id="q-boss-badge">👑 BOSSKÄRNA 1 / 3</span>
+        <span style="font-family:'Orbitron',sans-serif; font-size:12px; color:#6ee7b7;" id="q-timer-text">INGEN TIDSPRESS</span>
+      </div>
+
+      
+
+      <div class="question-text" id="q-text">Frågetext laddas...</div>
+
+      <div class="answers-grid" id="q-answers"></div>
+
+      <div id="q-feedback" class="feedback-box hidden">
+        <div id="q-feedback-title" style="font-weight:800; font-size:16px; margin-bottom:4px;"></div>
+        <div id="q-feedback-exp" style="font-size:14px; color:#e2e8f0; margin-bottom:12px;"></div>
+        <button class="btn-primary" style="padding:10px 24px; font-size:14px;" id="q-continue-btn" onclick="continueAfterQuestion()">FORTSÄTT FLYGA ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDY GUIDE OVERLAY -->
+  <div id="guide-overlay" class="overlay hidden">
+    <div class="card" style="max-width:850px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="font-family:'Orbitron',sans-serif; font-size:22px; color:#10b981;">📖 STUDIEGUIDE & FACIT (59 FRÅGOR)</h2>
+        <button class="btn-secondary" style="padding:8px 14px;" onclick="closeStudyGuide()">✕ Stäng</button>
+      </div>
+
+      <div class="guide-controls">
+        <input type="text" id="guide-search" class="search-input" placeholder="Sök begrepp (t.ex. inflation, ränta, BNP, borgensman)..." oninput="renderStudyGuide()">
+      </div>
+
+      <div class="filter-pills">
+        <button class="filter-pill active" onclick="setGuideFilter('ALL', this)">Alla (59)</button>
+        <button class="filter-pill" onclick="setGuideFilter('Privatekonomi', this)">Privatekonomi & Hushåll (20)</button>
+        <button class="filter-pill" onclick="setGuideFilter('Lån & Sparande', this)">Lån & Sparande (14)</button>
+        <button class="filter-pill" onclick="setGuideFilter('Samhällsekonomi', this)">Samhällsekonomi (25)</button>
+      </div>
+
+      <div class="guide-list" id="guide-list"></div>
+    </div>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div id="gameover-overlay" class="overlay hidden">
+    <div class="card">
+      <div style="font-size:48px; margin-bottom:6px;">💥</div>
+      <h2 class="game-title" style="font-size:34px;">UPPDRAGET SLUTFÖRT</h2>
+      <p class="subtitle" id="go-subtitle">Dina sköldar tog slut i rymden!</p>
+
+      <div id="new-record-badge" class="hidden" style="background:linear-gradient(90deg,#f59e0b,#eab308); color:#000; font-weight:900; padding:8px 18px; border-radius:999px; display:inline-block; margin-bottom:16px; font-family:'Orbitron',sans-serif;">
+        🏆 NYTT PERSONLIGT REKORD! 🏆
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:16px 0 24px;">
+        <div class="hud-box">
+          <div class="hud-label">Slutpoäng</div>
+          <div class="hud-val gold" id="go-score">0</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Ditt Rekord</div>
+          <div class="hud-val cyan" id="go-highscore">0</div>
+        </div>
+        <div class="hud-box">
+          <div class="hud-label">Rätta Svar</div>
+          <div class="hud-val emerald" id="go-solved">0</div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn-primary" onclick="startGame()">SPELA IGEN</button>
+        <button class="btn-secondary" onclick="showStartScreen()">BYT SVÅRIGHETSGRAD</button>
+        <button class="btn-secondary" onclick="openStudyGuide()">📖 Repetera frågorna</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 59 EKONOMIFRÅGOR (ÅK 1 GYMNASIET) ====================
+const QUESTIONS = [
+  // DEL 1: PRIVATEKONOMI & HUSHÅLL (1-20)
+  {
+    category: "Privatekonomi",
+    q: "Vad är skillnaden mellan fasta och rörliga utgifter i en budget?",
+    options: [
+      "Fasta är lika stora varje månad (t.ex. hyra), rörliga varierar (t.ex. mat)",
+      "Fasta betalas alltid med autogiro, rörliga betalas med kontanter eller Swish",
+      "Fasta utgifter gäller bara boende och el, rörliga utgifter gäller bara skatter",
+      "Fasta utgifter betalas en gång per år, rörliga utgifter dras varje måndag"
+    ],
+    correct: 0,
+    exp: "Mobilabonnemang och försäkringar är fasta utgifter, medan kläder, fika och bio är rörliga utgifter som du lättare kan påverka."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad är skillnaden mellan bruttolön och nettolön?",
+    options: [
+      "Bruttolön är lönen före skatt, nettolön är det du får ut efter skatt",
+      "Bruttolön är det du får ut efter skatt, nettolön är lönen före skatt",
+      "Bruttolön är grundlön utan OB, nettolön är lönen inklusive semesterersättning",
+      "Bruttolön gäller vid tillsvidareanställning, nettolön gäller vid timanställning"
+    ],
+    correct: 0,
+    exp: "Arbetsgivaren drar av preliminär skatt från din bruttolön innan nettolönen betalas ut till ditt bankkonto."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad betyder marginalskatt?",
+    options: [
+      "Skatten du betalar på den allra sista hundralappen du tjänar",
+      "Den fasta kommunalskatten som alla betalar oavsett inkomstnivå",
+      "Den extra momsen du betalar när du handlar importerade varor",
+      "En särskild bolagsskatt som företag betalar på sina aktieutdelningar"
+    ],
+    correct: 0,
+    exp: "Om du tjänar mycket och går över en viss gräns betalar du extra hög skatt på de sista intjänade kronorna."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad är en betalningsanmärkning?",
+    options: [
+      "En notering hos kreditupplysningsföretag om att du inte betalat i tid",
+      "Ett officiellt kvitto från banken på att ditt lån är helt färdigbetalt",
+      "En påminnelseavgift på 60 kronor som läggs på nästa månadsfaktura",
+      "Ett meddelande från Skatteverket om att du får tillbaka på skatten"
+    ],
+    correct: 0,
+    exp: "En betalningsanmärkning finns kvar i 3 år och gör det svårt att teckna mobilabonnemang, låna pengar eller hyra lägenhet."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vilken myndighet ansvarar för att driva in obetalda skulder i Sverige?",
+    options: [
+      "Kronofogdemyndigheten (Kronofogden)",
+      "Finansinspektionen (FI)",
+      "Konsumentverket (KO)",
+      "Sveriges Riksbank"
+    ],
+    correct: 0,
+    exp: "Kronofogden kan besluta att en del av din lön går direkt till att betala dina skulder (utmätning)."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad innebär skuldsanering?",
+    options: [
+      "Att en svårt skuldsatt lever på existensminimum i ca 5 år och sedan blir skuldfri",
+      "Att banken slår ihop dina smålån till ett enda större privatlån med lägre ränta",
+      "Att staten automatiskt stryker alla obetalda CSN-lån och skatteskulder vid 30 år",
+      "Att du får anstånd med att betala dina räkningar tills du hittat ett heltidsjobb"
+    ],
+    correct: 0,
+    exp: "Skuldsanering beviljas av Kronofogden som en sista utväg för personer som annars aldrig skulle kunna betala sina skulder."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad är skillnaden mellan en borgenär och en gäldenär?",
+    options: [
+      "Borgenären lånar ut pengar, gäldenären är den som har lånat",
+      "Borgenären är den som har skulden, gäldenären är den som lånar ut",
+      "Borgenären är en borgensman, gäldenären är bankens lånehandläggare",
+      "Borgenären driver in skulden, gäldenären bestämmer låneräntan"
+    ],
+    correct: 0,
+    exp: "Minnesregel: Gäldenären har 'gäld' (skuld). Banken är borgenär och du är gäldenär när du tar ett lån."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad innebär det att vara borgensman för någon annans lån?",
+    options: [
+      "Att du lovar betala skulden om låntagaren själv inte kan betala",
+      "Att du lånar ut dina egna sparpengar helt utan krav på ränta",
+      "Att du intygar för banken att låntagaren har fast anställning",
+      "Att du delar lika på både lånebeloppet och räntekostnaden"
+    ],
+    correct: 0,
+    exp: "Det är ett stort ansvar – om personen du gått i borgen för slutar betala kan banken kräva hela skulden av dig."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad ingår i en vanlig hemförsäkring?",
+    options: [
+      "Skydd för dina saker, reseskydd, ansvarsskydd och rättsskydd",
+      "Ersättning för tandvård, bilreparationer och garantifel på mobiler",
+      "Försäkring mot värdeminskning om dina aktier eller fonder faller",
+      "Inkomstförsäkring som betalar ut full lön om du säger upp dig själv"
+    ],
+    correct: 0,
+    exp: "Hemförsäkringen är ett viktigt grundskydd som ersätter t.ex. en stulen cykel eller skador i bostaden."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad är självrisk i en försäkring?",
+    options: [
+      "Den summa du själv betalar vid en skada innan försäkringen täcker resten",
+      "Den fasta månadskostnaden du betalar för att ha försäkringen aktiv",
+      "Den högsta ersättningen försäkringsbolaget betalar ut vid inbrott",
+      "En extra avgift som bara tas ut om du saknar kvitto på varan"
+    ],
+    correct: 0,
+    exp: "Om din mobil blir stulen och kostar 6 000 kr och självrisken är 1 500 kr, betalar försäkringen ut 4 500 kr."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Hur fungerar 14 dagars ångerrätt när du handlar på nätet?",
+    options: [
+      "Du får skicka tillbaka varan inom 14 dagar utan att ange orsak",
+      "Du får lämna tillbaka varan i 14 dagar även i alla fysiska butiker",
+      "Du kan bara ångra köpet om förpackningen är helt oöppnad",
+      "Du slipper betala returfrakten oavsett vad som står i köpvillkoren"
+    ],
+    correct: 0,
+    exp: "Ångerrätten gäller enligt lag vid nätköp och telefonköp, men inte automatiskt när du handlar i en fysisk butik."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Hur länge har du reklamationsrätt om det är ett ursprungligt fel på en vara?",
+    options: [
+      "I 3 år från det datum du köpte varan",
+      "I 14 dagar från det att varan levererades",
+      "I 1 år om du har kvar originalförpackningen",
+      "I 5 år på all hemelektronik och vitvaror"
+    ],
+    correct: 0,
+    exp: "Om t.ex. dina hörlurar går sönder av sig själva inom 3 år har du rätt att klaga (reklamera) hos butiken."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad betyder det att 'leva över sina tillgångar'?",
+    options: [
+      "Att göra av med mer pengar än man tjänar, ofta via lån och krediter",
+      "Att spara mer än hälften av sin nettolön på ett sparkonto varje månad",
+      "Att investera hela sin månadslön i högriskaktier på börsen",
+      "Att betala av sitt bostadslån snabbare än vad banken kräver"
+    ],
+    correct: 0,
+    exp: "Om man hela tiden handlar på avbetalning fast lönen inte räcker byggs ett skuldberg upp."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Varför rekommenderas alla hushåll att ha en ekonomisk buffert?",
+    options: [
+      "För att klara oväntade utgifter utan att behöva ta dyra lån",
+      "För att få högre ränteavdrag i sin årliga inkomstdeklaration",
+      "För att slippa betala självrisk när man använder sin hemförsäkring",
+      "För att banken kräver ett låst sparkonto för att ge ut bankkort"
+    ],
+    correct: 0,
+    exp: "En buffert på sparkontot räddar dig om mobilen spricker, tandläkaren blir dyr eller du blir av med extrajobbet."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad menas med alternativkostnad?",
+    options: [
+      "Värdet av det näst bästa alternativet som du väljer bort vid ett köp",
+      "Den extra fakturaavgiften du betalar när du väljer delbetalning",
+      "Prisskillnaden mellan en märkesvara och butikens eget lågprismärke",
+      "Kostnaden för att avsluta ett abonnemang innan bindningstiden gått ut"
+    ],
+    correct: 0,
+    exp: "Köper du en konsertbiljett för 700 kr är alternativkostnaden det andra du hade kunnat göra för samma 700 kr."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad används prisbasbeloppet till i samhället?",
+    options: [
+      "Det styr storleken på t.ex. studiemedel (CSN), sjukpenning och pensioner",
+      "Det anger det högsta priset en mataffär får ta ut för basvaror",
+      "Det bestämmer hur mycket pengar Riksbanken trycker varje kvartal",
+      "Det sätter maxgränsen för hur mycket du får swisha per dygn"
+    ],
+    correct: 0,
+    exp: "Prisbasbeloppet räknas upp varje år när priserna i samhället stiger så att bidrag och ersättningar hänger med."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad är ett autogiro?",
+    options: [
+      "En tjänst där räkningar dras automatiskt från ditt konto på förfallodagen",
+      "Ett sparkonto där sparräntan justeras automatiskt varje vecka",
+      "Ett betalkort som automatiskt för över pengar från ditt sparkonto",
+      "En digital brevlåda där alla dina myndighetsbrev samlas"
+    ],
+    correct: 0,
+    exp: "Med autogiro slipper du risken att glömma en räkning och få onödiga påminnelseavgifter."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad är risken med att välja 'köp nu, betala senare' (faktura/delbetalning) på nätet?",
+    options: [
+      "Det är en kredit som blir dyr med ränta och avgifter vid sen betalning",
+      "Du förlorar automatiskt din lagstadgade 14 dagars ångerrätt på köpet",
+      "Butiken har rätt att höja priset på varan efter att du klickat på köp",
+      "Fakturan skickas direkt till Kronofogden om du inte betalar samma dag"
+    ],
+    correct: 0,
+    exp: "Många unga hamnar hos Kronofogden på grund av obetalda nätfakturor på småbelopp som växer snabbt."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vilket av följande räknas som en tillgång i din privatekonomi?",
+    options: [
+      "Pengar på sparkontot eller aktier och fonder du äger",
+      "Ett obetalt CSN-lån eller en faktura på delbetalning",
+      "Nästa månads hyra och elräkning som ska betalas",
+      "En obetald skuld som har gått vidare till inkasso"
+    ],
+    correct: 0,
+    exp: "Tillgångar är pengar och saker av värde som du äger. Lån och obetalda räkningar är skulder."
+  },
+  {
+    category: "Privatekonomi",
+    q: "Vad visar en skattetabell?",
+    options: [
+      "Hur mycket preliminärskatt arbetsgivaren ska dra från din lön",
+      "Hur många procent moms som läggs på mat, böcker och kläder",
+      "Hur mycket skatt du ska betala på vinster från aktieförsäljning",
+      "Vilken fastighetsavgift du betalar om du äger en bostadsrätt"
+    ],
+    correct: 0,
+    exp: "Skatten beror främst på vilken kommun du bor i – olika kommuner har lite olika kommunalskatt."
+  },
+
+  // DEL 2: LÅN, SPARANDE & INVESTERINGAR (21-34)
+  {
+    category: "Lån & Sparande",
+    q: "Vad är skillnaden mellan ränta och amortering?",
+    options: [
+      "Ränta är kostnaden för lånet, amortering är avbetalningen på skulden",
+      "Ränta är avbetalningen på skulden, amortering är bankens låneavgift",
+      "Ränta betalas varje månad, amortering betalas bara när lånet löses",
+      "Ränta gäller bara för privatlån, amortering gäller bara för bostadslån"
+    ],
+    correct: 0,
+    exp: "När du amorterar krymper ditt lån, och då blir räntekostnaden också lägre nästa månad."
+  },
+  {
+    category: "Lån & Sparande",
+    q: "Vad visar den effektiva räntan på ett lån?",
+    options: [
+      "Den totala årskostnaden för lånet inklusive ränta och alla avgifter",
+      "Den rörliga listräntan innan du har förhandlat rabatt med banken",
+      "Hur mycket ränta du får tillbaka på skatten genom ränteavdraget",
+      "Den genomsnittliga boräntan som Riksbanken räknar fram varje år"
+    ],
+    correct: 0,
+    exp: "Vissa lån lockar med låg ränta men har höga dolda avgifter – titta därför alltid på den effektiva räntan."
+  },
+  {
+    category: "Lån & Sparande",
+    q: "Hur fungerar rak amortering?",
+    options: [
+      "Du betalar av lika mycket på skulden varje månad, så totalbeloppet sjunker",
+      "Du betalar exakt samma totalbelopp varje månad under hela lånetiden",
+      "Du betalar bara ränta de första fem åren och amorterar ingenting",
+      "Du amorterar mer när räntan stiger och mindre när räntan sjunker"
+    ],
+    correct: 0,
+    exp: "Eftersom lånet krymper med samma summa varje månad minskar räntekostnaden steg för steg."
+  },
+  {
+    category: "Lån & Sparande",
+    q: "Vad är ett blancolån (privatlån)?",
+    options: [
+      "Ett lån utan säkerhet, vilket oftast ger högre ränta än ett bolån",
+      "Ett räntefritt lån som staten erbjuder studenter vid högskolestudier",
+      "Ett lån där du lämnar din bostadsrätt eller villa som pant till banken",
+      "Ett lån med bunden ränta som bara får användas för bilköp"
+    ],
+    correct: 0,
+    exp: "Eftersom banken inte kan ta någon bostad eller bil om du inte betalar tar de ut högre ränta som skydd."
+  },
+  {
+    category: "Lån & Sparande",
+    q: "Vad innebär bolånetaket i Sverige?",
+    options: [
+      "Du får låna högst 85 % av bostadens pris och betalar minst 15 % själv",
+      "Du får låna högst 50 % av bostadens pris om du saknar fast anställning",
+      "Banken får ta ut högst 5 % i ränta på ett nytecknat bostadslån",
+      "Du får låna 100 % av bostadens pris om du har en borgensman"
+    ],
+    correct: 0,
+    exp: "Kostar en lägenhet 2 miljoner kronor måste du ha sparat ihop minst 300 000 kr till kontantinsatsen."
+  },
+  {
+    category: "Lån & Sparande",
+    q: "Varför varnar man ofta för SMS-lån och snabblån?",
+    options: [
+      "De har mycket hög effektiv ränta som lätt leder till en skuldfälla",
+      "De har lång bindningstid som gör att du inte får lösa lånet i förtid",
+      "De kräver att du lämnar din bostad eller bil som säkerhet till banken",
+      "De sänker automatiskt din kreditvärdighet även om du betalar i tid"
+    ],
+    correct: 0,
+    exp: "Ett litet snabblån på några tusenlappar kan snabbt bli dubbelt så dyrt om det inte betalas tillbaka direkt."
+  },
+  {
+    category: "Lån & Sparande",
+    q: "Vad är en aktie?",
+    options: [
+      "En ägarandel i ett aktiebolag",
+      "Ett skuldebrev till svenska staten",
+      "Ett sparkonto med bunden ränta",
+      "En garanti mot börsnedgångar"
+    ],
+    correct: 0,
+    exp: "Köper du en aktie i t.ex. Volvo eller H&M blir du delägare i företaget."
+  },
+  {
+    category: "Lån & Sparande",
+    q: "Hur kan du tjäna pengar på att äga aktier?",
+    options: [
+      "Genom att aktien stiger i värde eller att bolaget ger aktieutdelning",
+      "Genom att banken betalar ut en garanterad årlig sparränta på innehavet",
+      "Genom att staten täcker eventuella förluster upp till 100 000 kronor",
+      "Genom att du får handla företagets varor till inköpspris i butik"
+    ],
+    correct: 0,
+    exp: "Om företaget går bra vill fler köpa aktien (priset stiger) och ibland delas en del av vinsten ut till ägarna."
+  },
+  {
+    category: "Lån & Sparande",
+    q: "Vad är en fond?",
+    options: [
+      "En samling med många olika aktier eller räntepapper som ägs gemensamt",
+      "Ett statligt bidrag som delas ut till nystartade teknikföretag i Sverige",
+      "Ett sparkonto med extra hög ränta som är låst i minst tio år",
+      "En försäkring som ersätter dig om du förlorar pengar på börsen"
+    ],
+    correct: 0,
+    exp: "Genom att köpa en fond får du automatiskt äga en liten del i tiotals eller hundratals olika företag samtidigt."
+  },
+  {
+    category: "Lån & Sparande",
+    q: "Vad är skillnaden mellan en indexfond och en aktivt förvaltad fond?",
+    options: [
+      "Indexfonden följer ett index med låg avgift, aktiv fond styrs av en förvaltare",
+      "Indexfonden har hög avgift för att slå börsen, aktiv fond sköts automatiskt",
+      "Indexfonden innehåller bara statsobligationer, aktiv fond bara utländska aktier",
+      "Indexfonden ger garanterad avkastning varje år, aktiv fond innebär hög risk"
+    ],
+    correct: 0,
+    exp: "En indexfond följer hela börsen billigt, medan en aktiv fond tar en högre avgift för att försöka välja ut vinnaraktier."
+  },
+  {
+    category: "Lån & Sparande",
+    q: "Vad är fördelen med att spara på ett ISK (Investeringssparkonto)?",
+    options: [
+      "Du betalar en årlig schablonskatt i stället för 30 % skatt på varje vinst",
+      "Du slipper betala skatt helt och hållet på alla vinster och utdelningar",
+      "Dina aktier och fonder omfattas av den statliga insättningsgarantin",
+      "Du kan göra skatteavdrag direkt i deklarationen om dina aktier faller"
+    ],
+    correct: 0,
+    exp: "På ett ISK behöver du inte heller krångla med att redovisa varje enskild aktieaffär i deklarationen."
+  },
+  {
+    category: "Lån & Sparande",
+    q: "Vad menas med 'ränta-på-ränta-effekten'?",
+    options: [
+      "Att du får avkastning både på insatt kapital och på tidigare års vinst",
+      "Att banken tar ut dröjsmålsränta på obetalda räntekostnader varje månad",
+      "Att Riksbanken höjer styrräntan flera gånger i rad under en högkonjunktur",
+      "Att sparräntan dubblas automatiskt vart femte år på ett bundet konto"
+    ],
+    correct: 0,
+    exp: "Över många år gör ränta-på-ränta att sparpengarna växer allt snabbare – som en snöboll som rullar."
+  },
+  {
+    category: "Lån & Sparande",
+    q: "Vad innebär riskspridning när man sparar?",
+    options: [
+      "Att sprida sina pengar över flera olika bolag, branscher och länder",
+      "Att dela upp sina sparpengar på flera vanliga sparkonton i olika banker",
+      "Att bara köpa aktier i de största svenska företagen på Stockholmsbörsen",
+      "Att byta fonder varje månad beroende på vilka som gått bäst veckan innan"
+    ],
+    correct: 0,
+    exp: "Om ett företag går i konkurs förlorar du inte allt om du har spridit ut ditt sparande."
+  },
+  {
+    category: "Lån & Sparande",
+    q: "Vad skyddar den statliga insättningsgarantin?",
+    options: [
+      "Pengar på vanliga bankkonton (upp till ca 1 miljon kr) vid bankkonkurs",
+      "Värdet på dina aktier och fonder om Stockholmsbörsen skulle krascha",
+      "Dina kontanter och värdesaker om du drabbas av inbrott i bostaden",
+      "Dina kortköp om ett flygbolag eller en nätbutik går i konkurs"
+    ],
+    correct: 0,
+    exp: "Staten garanterar att du får tillbaka dina sparade pengar på bankkontot, men garantin gäller inte aktier eller fonder."
+  },
+
+  // DEL 3: SAMHÄLLSEKONOMI & MAKROEKONOMI (35-59)
+  {
+    category: "Samhällsekonomi",
+    q: "Vilka är de fyra huvudaktörerna i det ekonomiska kretsloppet?",
+    options: [
+      "Hushållen, företagen, offentliga sektorn och bankerna",
+      "Regeringen, riksdagen, domstolarna och Riksbanken",
+      "Konsumenterna, producenterna, fackförbunden och arbetsgivarna",
+      "Skatteverket, Kronofogden, Finansinspektionen och Riksgälden"
+    ],
+    correct: 0,
+    exp: "Mellan dessa fyra aktörer cirkulerar pengar, arbete, varor, skatter och bidrag runt i hela samhället."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vilka tre saker krävs för att producera varor och tjänster (produktionsfaktorer)?",
+    options: [
+      "Råvaror (naturresurser), arbetskraft och kapital (maskiner/lokaler)",
+      "Marknadsföring, logistik och digitala betaltjänster",
+      "Skatteintäkter, statliga bidrag och exporttullar",
+      "Aktiekapital, banklån och utländska valutor"
+    ],
+    correct: 0,
+    exp: "För att baka och sälja bröd behövs mjöl/el (råvaror), bagare (arbetskraft) och ugnar/butik (kapital)."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad händer oftast med priset på en vara om efterfrågan ökar kraftigt men utbudet är oförändrat?",
+    options: [
+      "Priset stiger",
+      "Priset sjunker",
+      "Priset ligger fast",
+      "Utbudet försvinner"
+    ],
+    correct: 0,
+    exp: "När efterfrågan är större än utbudet blir varan dyrare, t.ex. konsertbiljetter eller populära sneakers."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad kallas den prisnivå där utbud och efterfrågan är exakt lika stora?",
+    options: [
+      "Jämviktspris",
+      "Monopolpris",
+      "Minimipris",
+      "Konsumentpris"
+    ],
+    correct: 0,
+    exp: "Vid jämviktspriset säljs precis så många varor som kunderna vill köpa, utan att det blir brist eller överskott."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad är skillnaden mellan monopol och oligopol?",
+    options: [
+      "Monopol har en enda säljare, oligopol har ett fåtal dominerande företag",
+      "Monopol har många små säljare, oligopol styrs helt av statliga myndigheter",
+      "Monopol gäller bara tjänster, oligopol gäller bara fysiska varor i butik",
+      "Monopol förbjuder utländsk import, oligopol bygger på helt fri konkurrens"
+    ],
+    correct: 0,
+    exp: "Systembolaget har monopol på starköl och vin i Sverige, medan några få stora matkedjor bildar oligopol."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad mäter BNP (Bruttonationalprodukt)?",
+    options: [
+      "Värdet av alla varor och tjänster som produceras i ett land under ett år",
+      "Den totala summan av alla skatter som stat och kommun tar in under ett år",
+      "Hur mycket pengar svenska hushåll och företag har sparat på banken",
+      "Skillnaden mellan värdet på Sveriges export och import under ett år"
+    ],
+    correct: 0,
+    exp: "BNP visar hur mycket som produceras i ett land och används för att se om landets ekonomi växer."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Varför dividerar man ofta BNP med antalet invånare (BNP per capita)?",
+    options: [
+      "För att kunna jämföra länder med olika befolkningsstorlek rättvist",
+      "För att räkna ut hur mycket skatt varje medborgare betalar i snitt",
+      "För att se hur många procent av befolkningen som är i arbetsför ålder",
+      "För att räkna bort inflationen och få fram den verkliga löneökningen"
+    ],
+    correct: 0,
+    exp: "Ett stort land med miljarder invånare har hög total BNP, men BNP per person visar hur mycket som produceras per invånare."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad är en vanlig kritik mot att använda BNP för att mäta välstånd i ett land?",
+    options: [
+      "BNP visar inte inkomstfördelning eller miljöförstöring och obetalt arbete",
+      "BNP tar bara hänsyn till industriproduktion och räknar inte med tjänster",
+      "BNP går bara att beräkna i länder som har en egen nationell valuta",
+      "BNP sjunker automatiskt när staten satsar mer pengar på skola och vård"
+    ],
+    correct: 0,
+    exp: "Även miljöutsläpp och trafikolyckor kan öka BNP eftersom städning och reparationer skapar betalda jobb."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad är inflation?",
+    options: [
+      "En allmän prisökning som gör att pengarnas köpkraft minskar",
+      "En allmän prissänkning som gör att du får fler varor för pengarna",
+      "När den svenska kronan stiger kraftigt i värde mot euron och dollarn",
+      "När Riksbanken sänker styrräntan för att stimulera bostadsmarknaden"
+    ],
+    correct: 0,
+    exp: "Vid inflation räcker en hundralapp till färre varor i mataffären än vad den gjorde året innan."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Hur mäts inflationen i Sverige varje månad?",
+    options: [
+      "Genom Konsumentprisindex (KPI), en varukorg med vanliga varor och tjänster",
+      "Genom att Riksbanken mäter prisutvecklingen på enbart bostäder och aktier",
+      "Genom att Skatteverket räknar samman alla butikers momsintäkter per månad",
+      "Genom att SCB mäter hur mycket lönerna har ökat inom industrisektorn"
+    ],
+    correct: 0,
+    exp: "Statistiska centralbyrån (SCB) kollar priset på mat, kläder, hyra, el och bensin varje månad."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad är deflation och varför vill man undvika det?",
+    options: [
+      "Allmänt fallande priser, vilket får folk att skjuta upp köp och bromsar ekonomin",
+      "Allmänt stigande priser, vilket gör att löner och besparingar snabbt tappar värde",
+      "När arbetslösheten stiger samtidigt som företagen har svårt att hitta personal",
+      "När statens utgifter blir större än skatteintäkterna flera år i rad"
+    ],
+    correct: 0,
+    exp: "Om alla väntar på att varor ska bli billigare nästa månad stannar handeln upp och arbetslösheten ökar."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad betyder det ovanliga ekonomiska läget 'stagflation'?",
+    options: [
+      "Hög inflation och hög arbetslöshet med låg tillväxt samtidigt",
+      "Låg inflation och låg arbetslöshet med rekordhög tillväxt",
+      "Fallande priser kombinerat med kraftigt stigande reallöner",
+      "Hög statsskuld kombinerat med en mycket stark växelkurs"
+    ],
+    correct: 0,
+    exp: "Stagflation är extra knepigt eftersom åtgärder mot prisökningar ofta gör arbetslösheten ännu värre."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad är Sveriges Riksbank och vilket är deras viktigaste mål?",
+    options: [
+      "Sveriges centralbank, med mål att hålla inflationen stabilt runt 2 %",
+      "Statens affärsbank, med mål att erbjuda billiga bolån till unga vuxna",
+      "Regeringens myndighet, med mål att hålla statsskulden under 35 % av BNP",
+      "En tillsynsmyndighet, med mål att granska alla banker och försäkringsbolag"
+    ],
+    correct: 0,
+    exp: "Riksbanken ansvarar för penningpolitiken och styr räntan så att priserna varken stiger för snabbt eller sjunker."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad gör Riksbanken med styrräntan om inflationen blir alldeles för hög?",
+    options: [
+      "Höjer styrräntan så att det blir dyrare att låna och folk handlar mindre",
+      "Sänker styrräntan så att hushållen får mer pengar över till konsumtion",
+      "Inför ett lagstadgat pristak på livsmedel, drivmedel och elräkningar",
+      "Trycker upp mer pengar för att kompensera hushållen för de höga priserna"
+    ],
+    correct: 0,
+    exp: "När hushåll och företag får mindre pengar över att handla för tvingas butikerna sluta höja priserna."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad utmärker en högkonjunktur?",
+    options: [
+      "Hög efterfrågan, låg arbetslöshet och företag som investerar och anställer",
+      "Låg efterfrågan, hög arbetslöshet och företag som tvingas varsla personal",
+      "Fallande priser på bostäder och kraftigt minskad handel med omvärlden",
+      "Stora underskott i statsbudgeten och rekordmånga företagskonkurser"
+    ],
+    correct: 0,
+    exp: "I en högkonjunktur är det lättare att få jobb, men det finns risk att priserna och lönerna stiger för snabbt."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad utmärker en lågkonjunktur?",
+    options: [
+      "Låg efterfrågan, hög arbetslöshet och företag som håller igen på investeringar",
+      "Hög efterfrågan, brist på utbildad arbetskraft och snabbt stigande löner",
+      "Överhettad ekonomi där Riksbanken måste höja räntan för att dämpa köplusten",
+      "Rekordhög export och kraftigt stigande aktiekurser på Stockholmsbörsen"
+    ],
+    correct: 0,
+    exp: "I en lågkonjunktur håller hushållen hårdare i sina pengar och många företag tvingas säga upp personal."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad är skillnaden mellan finanspolitik och penningpolitik?",
+    options: [
+      "Finanspolitik styrs av regeringen (skatter/bidrag), penningpolitik av Riksbanken (ränta)",
+      "Finanspolitik styrs av Riksbanken (ränta), penningpolitik av regeringen (statsbudget)",
+      "Finanspolitik handlar om statens lån, penningpolitik handlar om sedlar och mynt",
+      "Finanspolitik beslutas av EU-kommissionen, penningpolitik av affärsbankerna"
+    ],
+    correct: 0,
+    exp: "Regeringen använder statsbudgeten för att påverka ekonomin, medan Riksbanken använder styrräntan."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad kan regeringen göra i en lågkonjunktur för att få fart på ekonomin?",
+    options: [
+      "Sänka skatter eller öka statens utgifter så att efterfrågan i samhället stiger",
+      "Höja skatterna och minska bidragen för att snabbt betala av statsskulden",
+      "Höja styrräntan kraftigt för att göra det mer lönsamt att spara på banken",
+      "Införa höga tullar på all export så att varorna stannar kvar inom landet"
+    ],
+    correct: 0,
+    exp: "När staten pumpar in mer pengar i ekonomin ökar efterfrågan och företagen kan behålla sina anställda."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad är statsskulden?",
+    options: [
+      "Den totala summa pengar som svenska staten har lånat för att täcka underskott",
+      "Den sammanlagda summan av alla svenska hushålls bolån och studielån",
+      "De pengar som svenska banker har lånat av Europeiska centralbanken (ECB)",
+      "Det belopp som Sveriges kommuner är skyldiga varandra i skatteutjämning"
+    ],
+    correct: 0,
+    exp: "Precis som ett hushåll kan ta lån kan staten låna pengar genom myndigheten Riksgälden."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad menas med strukturell arbetslöshet?",
+    options: [
+      "Arbetslöshet när de arbetslösas utbildning eller bostadsort inte matchar jobben",
+      "Kortvarig arbetslöshet medan en person byter mellan två likvärdiga jobb",
+      "Arbetslöshet som bara uppstår under sommar- och vintermånaderna i turistbranschen",
+      "Tillfällig arbetslöshet som beror på en kort nedgång i världskonjunkturen"
+    ],
+    correct: 0,
+    exp: "När gamla industrijobb försvinner och ersätts av IT-jobb uppstår strukturell arbetslöshet om man inte skolar om sig."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad menas med friktionsarbetslöshet?",
+    options: [
+      "Kortvarig arbetslöshet medan man byter jobb eller söker sitt första arbete",
+      "Långvarig arbetslöshet som beror på att hela branscher läggs ner i landet",
+      "Arbetslöshet som uppstår när företag tvingas säga upp personal i lågkonjunktur",
+      "Arbetslöshet som beror på att minimilönerna är för höga i kollektivavtalen"
+    ],
+    correct: 0,
+    exp: "Det tar alltid några veckor eller månader att söka jobb och gå på intervjuer, även när det finns gott om jobb."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad menas med konjunkturarbetslöshet?",
+    options: [
+      "Arbetslöshet i en lågkonjunktur när företagen säljer mindre och måste säga upp",
+      "Arbetslöshet som beror på att ny teknik och robotar ersätter mänsklig arbetskraft",
+      "Kortvarig arbetslöshet under tiden mellan avslutad utbildning och första jobbet",
+      "Arbetslöshet som bara drabbar säsongsanställda inom jordbruk och byggsektor"
+    ],
+    correct: 0,
+    exp: "När ekonomin vänder uppåt igen brukar de som blivit av med jobbet på grund av konjunkturen få jobb igen."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad händer för svensk export och import om den svenska kronan försvagas mot euron?",
+    options: [
+      "Svensk export gynnas, medan importvaror och utlandsresor blir dyrare för oss",
+      "Svensk export blir dyrare för utlandet, medan importvaror blir mycket billigare",
+      "Både svensk export och utlandsresor blir betydligt billigare för svenskarna",
+      "Växelkursen påverkar bara turistresor och har ingen effekt på svensk industri"
+    ],
+    correct: 0,
+    exp: "En svag krona gör att utländska köpare har råd med fler svenska varor, men din semester i Spanien blir dyrare."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vad betyder protektionism inom världshandeln?",
+    options: [
+      "Att ett land skyddar egna företag från konkurrens genom tullar och importkvoter",
+      "Att länder tar bort alla tullar och handelshinder för att öka världshandeln",
+      "Att företag inom EU får sälja sina varor helt utan moms till andra EU-länder",
+      "Att ett land subventionerar utländska företag för att locka dem att etablera sig"
+    ],
+    correct: 0,
+    exp: "Motsatsen är frihandel. Med höga tullar blir utländska varor dyrare så att folk hellre köper inhemska varor."
+  },
+  {
+    category: "Samhällsekonomi",
+    q: "Vilken är en stor fördel med frihandel mellan olika länder?",
+    options: [
+      "Länder kan specialisera sig, vilket ger lägre priser och större utbud i butik",
+      "Inhemska företag skyddas helt från konkurrens och behöver aldrig sänka priser",
+      "Alla länder som deltar i frihandel får automatiskt samma skattenivå och valuta",
+      "Staten får in betydligt mer pengar i tullavgifter på alla varor som importeras"
+    ],
+    correct: 0,
+    exp: "Tack vare frihandel kan vi i Sverige köpa kaffe, bananer och mobiler billigare än om vi skulle försöka tillverka allt själva."
+  }
+];
+
+// ==================== SPELMOTOR & STATE ====================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let width, height;
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Svårighetsgrader
+const DIFFICULTIES = {
+  calm: {
+    name: "Lugn",
+    enemySpeedMult: 0.65,
+    enemyFireRate: 0.0022,
+    questionTime: 30,
+    startShields: 4,
+    scoreMult: 1.0,
+    killsPerEvent: 14
+  },
+  normal: {
+    name: "Normal",
+    enemySpeedMult: 1.0,
+    enemyFireRate: 0.0042,
+    questionTime: 22,
+    startShields: 3,
+    scoreMult: 1.2,
+    killsPerEvent: 16
+  },
+  veteran: {
+    name: "Veteran",
+    enemySpeedMult: 1.45,
+    enemyFireRate: 0.0075,
+    questionTime: 14,
+    startShields: 3,
+    scoreMult: 1.5,
+    killsPerEvent: 18
+  }
+};
+
+let currentDiff = 'normal';
+
+// LocalStorage Highscore
+const STORAGE_KEY_SCORE = 'ekonomi_rymden_highscore_v1';
+const STORAGE_KEY_SOLVED = 'ekonomi_rymden_best_solved_v1';
+
+let highScore = parseInt(localStorage.getItem(STORAGE_KEY_SCORE) || '0', 10);
+let bestSolved = parseInt(localStorage.getItem(STORAGE_KEY_SOLVED) || '0', 10);
+
+function updateHighscoreUI() {
+  document.getElementById('hud-highscore').textContent = highScore;
+  document.getElementById('start-highscore').textContent = highScore + ' p';
+  document.getElementById('start-best-solved').textContent = bestSolved + ' frågor';
+}
+updateHighscoreUI();
+
+function saveHighscore(score, solved) {
+  let isNew = false;
+  if (score > highScore) {
+    highScore = score;
+    localStorage.setItem(STORAGE_KEY_SCORE, highScore.toString());
+    isNew = true;
+  }
+  if (solved > bestSolved) {
+    bestSolved = solved;
+    localStorage.setItem(STORAGE_KEY_SOLVED, bestSolved.toString());
+  }
+  updateHighscoreUI();
+  return isNew;
+}
+
+// Game State
+let gameState = 'START'; // START, PLAYING, QUESTION, GAMEOVER
+let score = 0;
+let solvedCount = 0;
+let shields = 3;
+let weaponLevel = 1; // 1 = enkel, 2 = dubbel, 3 = trippel
+let wave = 1;
+let killsSinceLastEvent = 0;
+let questionsAnsweredInRound = 0;
+
+// Frågelek (59 frågor)
+let questionDeck = [];
+let currentQuestion = null;
+let questionTimer = 22;
+let maxQuestionTime = 22;
+let questionTimerInterval = null;
+
+// Boss State
+let bossActive = false;
+let boss = null;
+let bossCoreIndex = 0; // 0, 1, 2 (3 kärnor per boss)
+
+// Entities
+let player = { x: 0, y: 0, w: 46, h: 46, speed: 7, cooldown: 0 };
+let bullets = [];
+let enemyBullets = [];
+let enemies = [];
+let enemyDir = 1;
+let capsule = null;
+let particles = [];
+let floatingTexts = [];
+let stars = [];
+
+// Init stjärnhimmel
+for (let i = 0; i < 110; i++) {
+  stars.push({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    size: Math.random() * 2 + 0.5,
+    speed: Math.random() * 1.2 + 0.3,
+    alpha: Math.random() * 0.7 + 0.3
+  });
+}
+
+// Input
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (gameState === 'QUESTION') {
+    if (e.key === '1') triggerAnswerButton(0);
+    if (e.key === '2') triggerAnswerButton(1);
+    if (e.key === '3') triggerAnswerButton(2);
+    if (e.key === '4') triggerAnswerButton(3);
+    if (e.code === 'Space' || e.code === 'Enter') {
+      const contBtn = document.getElementById('q-continue-btn');
+      if (!document.getElementById('q-feedback').classList.contains('hidden')) {
+        contBtn.click();
+      }
+    }
+  }
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+
+// Touch events
+function bindTouch(id, keyName) {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', e => { e.preventDefault(); keys[keyName] = true; });
+  el.addEventListener('touchend', e => { e.preventDefault(); keys[keyName] = false; });
+}
+bindTouch('btn-left', 'ArrowLeft');
+bindTouch('btn-right', 'ArrowRight');
+bindTouch('btn-fire', 'Space');
+
+function selectDifficulty(diff) {
+  currentDiff = diff;
+  document.querySelectorAll('.diff-card').forEach(c => {
+    c.classList.toggle('selected', c.dataset.diff === diff);
+  });
+}
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function refillDeck() {
+  questionDeck = shuffleArray(QUESTIONS.map((_, idx) => idx));
+}
+
+function startGame() {
+  const cfg = DIFFICULTIES[currentDiff];
+  score = 0;
+  solvedCount = 0;
+  shields = cfg.startShields;
+  weaponLevel = 1;
+  wave = 1;
+  killsSinceLastEvent = 0;
+  questionsAnsweredInRound = 0;
+  bossActive = false;
+  boss = null;
+  capsule = null;
+  bullets = [];
+  enemyBullets = [];
+  particles = [];
+  floatingTexts = [];
+
+  refillDeck();
+
+  player.x = width / 2;
+  player.y = height - 85;
+
+  spawnWave();
+  updateHUD();
+
+  document.getElementById('start-overlay').classList.add('hidden');
+  document.getElementById('gameover-overlay').classList.add('hidden');
+  document.getElementById('question-overlay').classList.add('hidden');
+  document.getElementById('boss-banner').style.display = 'none';
+
+  gameState = 'PLAYING';
+}
+
+function showStartScreen() {
+  gameState = 'START';
+  document.getElementById('gameover-overlay').classList.add('hidden');
+  document.getElementById('start-overlay').classList.remove('hidden');
+}
+
+function updateHUD() {
+  document.getElementById('hud-score').textContent = score;
+  document.getElementById('hud-highscore').textContent = Math.max(score, highScore);
+  document.getElementById('hud-solved').textContent = `${solvedCount} / ${QUESTIONS.length}`;
+
+  let shieldStr = '';
+  for (let i = 0; i < shields; i++) shieldStr += '🛡️';
+  document.getElementById('hud-shields').textContent = shieldStr || '⚠️ 0';
+
+  const wEl = document.getElementById('hud-weapon');
+  if (weaponLevel === 1) { wEl.textContent = 'ENKEL'; wEl.style.color = '#38bdf8'; }
+  if (weaponLevel === 2) { wEl.textContent = 'DUBBEL'; wEl.style.color = '#34d399'; }
+  if (weaponLevel === 3) { wEl.textContent = 'TRIPPEL'; wEl.style.color = '#f59e0b'; }
+}
+
+function spawnWave() {
+  enemies = [];
+  const cols = Math.min(8, 5 + Math.floor(wave / 2));
+  const rows = Math.min(4, 2 + Math.floor(wave / 3));
+  const spacingX = Math.min(76, (width - 120) / cols);
+  const startX = (width - (cols - 1) * spacingX) / 2;
+
+  const icons = ['💸', '📉', '🏦', '💳', '📊'];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      enemies.push({
+        x: startX + c * spacingX,
+        y: 110 + r * 54,
+        w: 36,
+        h: 36,
+        hp: r === 0 && wave > 2 ? 2 : 1,
+        icon: icons[(r + wave) % icons.length]
+      });
+    }
+  }
+  enemyDir = 1;
+}
+
+function spawnCapsule() {
+  if (capsule || bossActive) return;
+  const fromLeft = Math.random() < 0.5;
+  capsule = {
+    x: fromLeft ? -40 : width + 40,
+    y: 88,
+    vx: fromLeft ? 2.6 : -2.6,
+    w: 54,
+    h: 32
+  };
+  addFloatingText(width / 2, 130, "✨ KUNSKAPSKAPSEL! SKJUT DEN! ✨", "#f59e0b");
+}
+
+function spawnBoss() {
+  bossActive = true;
+  bossCoreIndex = 0;
+  enemies = [];
+  capsule = null;
+  boss = {
+    x: width / 2,
+    y: 135,
+    w: 150,
+    h: 72,
+    vx: 2.4 * DIFFICULTIES[currentDiff].enemySpeedMult,
+    shieldHp: 12 + wave * 2,
+    maxShieldHp: 12 + wave * 2
+  };
+  document.getElementById('boss-banner').style.display = 'block';
+}
+
+function addFloatingText(x, y, text, color = '#fff') {
+  floatingTexts.push({ x, y, text, color, life: 75 });
+}
+
+function createExplosion(x, y, color, count = 16) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 4 + 1;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 30 + Math.random() * 20,
+      color,
+      size: Math.random() * 3.5 + 1.5
+    });
+  }
+}
+
+// ==================== KAHOOT FRÅGELOGIK ====================
+function openQuestion(isBoss = false) {
+  gameState = 'QUESTION';
+  keys['ArrowLeft'] = false;
+  keys['ArrowRight'] = false;
+  keys['Space'] = false;
+
+  if (questionDeck.length === 0) {
+    refillDeck();
+    addFloatingText(width / 2, height / 2, "🔄 ALLA 59 FRÅGOR KLARA! NY RUNDA!", "#10b981");
+  }
+
+  const qIdx = questionDeck.pop();
+  currentQuestion = { ...QUESTIONS[qIdx], origIdx: qIdx, isBoss };
+
+  document.getElementById('q-category').textContent = currentQuestion.category;
+  const bossBadge = document.getElementById('q-boss-badge');
+  if (isBoss) {
+    bossBadge.classList.remove('hidden');
+    bossBadge.textContent = `👑 BOSSKÄRNA ${bossCoreIndex + 1} / 3`;
+  } else {
+    bossBadge.classList.add('hidden');
+  }
+
+  document.getElementById('q-text').textContent = currentQuestion.q;
+  document.getElementById('q-feedback').classList.add('hidden');
+
+  // Slumpa ordningen på svarsalternativen & Kahoot-färgerna!
+  const colors = ['red', 'blue', 'yellow', 'green'];
+  const shapes = ['▲', '◆', '●', '■'];
+  const optionIndices = shuffleArray([0, 1, 2, 3]);
+
+  const answersEl = document.getElementById('q-answers');
+  answersEl.innerHTML = '';
+
+  optionIndices.forEach((optIdx, btnPos) => {
+    const btn = document.createElement('button');
+    btn.className = `ans-btn ${colors[btnPos]}`;
+    btn.dataset.isCorrect = (optIdx === currentQuestion.correct) ? 'true' : 'false';
+    btn.innerHTML = `
+      <span class="shape-icon">${shapes[btnPos]}</span>
+      <span>${currentQuestion.options[optIdx]}</span>
+    `;
+    btn.onclick = () => handleAnswer(btn, optIdx === currentQuestion.correct);
+    answersEl.appendChild(btn);
+  });
+
+  // Ingen tidspress på frågorna
+  clearInterval(questionTimerInterval);
+
+  document.getElementById('question-overlay').classList.remove('hidden');
+}
+
+function updateQuestionTimerUI() {
+  const pct = Math.max(0, (questionTimer / maxQuestionTime) * 100);
+  document.getElementById('q-timer-bar').style.width = pct + '%';
+  document.getElementById('q-timer-text').textContent = Math.ceil(questionTimer) + 's';
+}
+
+function triggerAnswerButton(idx) {
+  const btns = document.querySelectorAll('#q-answers .ans-btn');
+  if (btns[idx] && !btns[idx].disabled) {
+    btns[idx].click();
+  }
+}
+
+function handleAnswer(clickedBtn, isCorrect, timedOut = false) {
+  clearInterval(questionTimerInterval);
+
+  const btns = document.querySelectorAll('#q-answers .ans-btn');
+  btns.forEach(b => {
+    b.disabled = true;
+    if (b.dataset.isCorrect === 'true') {
+      b.classList.add('correct-highlight');
+    } else {
+      b.classList.add('dimmed');
+    }
+  });
+
+  const fbBox = document.getElementById('q-feedback');
+  const fbTitle = document.getElementById('q-feedback-title');
+  const fbExp = document.getElementById('q-feedback-exp');
+  const contBtn = document.getElementById('q-continue-btn');
+
+  fbBox.classList.remove('hidden', 'ok', 'err');
+
+  if (isCorrect) {
+    const mult = DIFFICULTIES[currentDiff].scoreMult;
+    const pts = Math.round(450 * mult);
+    score += pts;
+    solvedCount++;
+    questionsAnsweredInRound++;
+
+    // Uppgradera vapen eller sköld
+    if (!currentQuestion.isBoss) {
+      if (weaponLevel < 2) weaponLevel = 2;
+      else if (shields < 5 && solvedCount % 3 === 0) shields++;
+    }
+
+    fbBox.classList.add('ok');
+    fbTitle.style.color = '#34d399';
+    fbTitle.textContent = `✅ RÄTT SVAR! +${pts} poäng`;
+    fbExp.textContent = currentQuestion.exp;
+
+    if (currentQuestion.isBoss) {
+      bossCoreIndex++;
+      if (bossCoreIndex < 3) {
+        contBtn.textContent = `SPRÄNG NÄSTA BOSSKÄRNA (${bossCoreIndex + 1}/3) ▶`;
+      } else {
+        contBtn.textContent = `BESEGRA BOSSEN & HÄMTA BONUS ▶`;
+      }
+    } else {
+      contBtn.textContent = 'FORTSÄTT FLYGA ▶';
+    }
+  } else {
+    // Lägg tillbaka frågan slumpmässigt i kortleken så eleven får öva igen
+    const insertPos = Math.floor(Math.random() * (questionDeck.length + 1));
+    questionDeck.splice(insertPos, 0, currentQuestion.origIdx);
+
+    fbBox.classList.add('err');
+    fbTitle.style.color = '#f87171';
+    fbTitle.textContent = timedOut ? '⏰ TIDEN GICK UT! Frågan kommer tillbaka senare.' : '❌ TYVÄRR FEL! Frågan läggs tillbaka i leken.';
+    fbExp.textContent = currentQuestion.exp;
+
+    if (currentQuestion.isBoss) {
+      contBtn.textContent = `FÖRSÖK BOSSKÄRNA ${bossCoreIndex + 1}/3 IGEN ▶`;
+    } else {
+      contBtn.textContent = 'FORTSÄTT FLYGA ▶';
+    }
+  }
+
+  saveHighscore(score, solvedCount);
+  updateHUD();
+}
+
+function continueAfterQuestion() {
+  if (currentQuestion && currentQuestion.isBoss) {
+    if (bossCoreIndex < 3) {
+      // Fortsätt direkt till nästa kärna i bossen
+      openQuestion(true);
+      return;
+    } else {
+      // Boss besegrad!
+      bossActive = false;
+      document.getElementById('boss-banner').style.display = 'none';
+      if (boss) {
+        createExplosion(boss.x, boss.y, '#f59e0b', 45);
+        createExplosion(boss.x - 40, boss.y, '#ef4444', 30);
+        createExplosion(boss.x + 40, boss.y, '#10b981', 30);
+      }
+      boss = null;
+      weaponLevel = 3;
+      shields = Math.min(5, shields + 1);
+      score += 1000;
+      saveHighscore(score, solvedCount);
+      updateHUD();
+      addFloatingText(width / 2, height / 2, "👑 BOSS BESEGAD! TRIPPELLASER +1000p!", "#f59e0b");
+      wave++;
+      spawnWave();
+    }
+  }
+
+  document.getElementById('question-overlay').classList.add('hidden');
+  gameState = 'PLAYING';
+}
+
+// ==================== HUVUDLOOP ====================
+function shootPlayerBullet() {
+  if (player.cooldown > 0) return;
+  player.cooldown = 14;
+
+  if (weaponLevel === 1) {
+    bullets.push({ x: player.x, y: player.y - 24, vx: 0, vy: -10 });
+  } else if (weaponLevel === 2) {
+    bullets.push({ x: player.x - 14, y: player.y - 20, vx: 0, vy: -10.5 });
+    bullets.push({ x: player.x + 14, y: player.y - 20, vx: 0, vy: -10.5 });
+  } else {
+    bullets.push({ x: player.x, y: player.y - 26, vx: 0, vy: -11 });
+    bullets.push({ x: player.x - 16, y: player.y - 18, vx: -1.2, vy: -10.5 });
+    bullets.push({ x: player.x + 16, y: player.y - 18, vx: 1.2, vy: -10.5 });
+  }
+}
+
+function damagePlayer() {
+  shields--;
+  weaponLevel = 1;
+  createExplosion(player.x, player.y, '#ef4444', 25);
+  addFloatingText(player.x, player.y - 30, "💥 SKÖLD TRÄFFAD!", "#ef4444");
+  updateHUD();
+
+  if (shields <= 0) {
+    triggerGameOver();
+  }
+}
+
+function triggerGameOver() {
+  gameState = 'GAMEOVER';
+  document.getElementById('boss-banner').style.display = 'none';
+  const isNewRecord = saveHighscore(score, solvedCount);
+
+  document.getElementById('go-score').textContent = score;
+  document.getElementById('go-highscore').textContent = highScore;
+  document.getElementById('go-solved').textContent = solvedCount;
+
+  const badge = document.getElementById('new-record-badge');
+  if (isNewRecord && score > 0) {
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+
+  document.getElementById('gameover-overlay').classList.remove('hidden');
+}
+
+function update() {
+  // Stjärnor rör sig alltid
+  stars.forEach(s => {
+    s.y += s.speed;
+    if (s.y > height) {
+      s.y = 0;
+      s.x = Math.random() * width;
+    }
+  });
+
+  if (gameState !== 'PLAYING') return;
+
+  const cfg = DIFFICULTIES[currentDiff];
+
+  // Spelarens rörelse
+  if ((keys['ArrowLeft'] || keys['KeyA']) && player.x > 32) {
+    player.x -= player.speed;
+  }
+  if ((keys['ArrowRight'] || keys['KeyD']) && player.x < width - 32) {
+    player.x += player.speed;
+  }
+  if (keys['Space'] || keys['ArrowUp'] || keys['KeyW']) {
+    shootPlayerBullet();
+  }
+  if (player.cooldown > 0) player.cooldown--;
+
+  // Spelarens skott
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i];
+    b.x += b.vx;
+    b.y += b.vy;
+    if (b.y < -20) {
+      bullets.splice(i, 1);
+      continue;
+    }
+
+    // Träff på Kunskapskapsel
+    if (capsule && Math.abs(b.x - capsule.x) < 34 && Math.abs(b.y - capsule.y) < 24) {
+      bullets.splice(i, 1);
+      createExplosion(capsule.x, capsule.y, '#f59e0b', 25);
+      capsule = null;
+      openQuestion(false);
+      return;
+    }
+
+    // Träff på Boss
+    if (bossActive && boss && Math.abs(b.x - boss.x) < boss.w / 2 && Math.abs(b.y - boss.y) < boss.h / 2) {
+      bullets.splice(i, 1);
+      boss.shieldHp--;
+      createExplosion(b.x, b.y, '#38bdf8', 8);
+      if (boss.shieldHp <= 0) {
+        openQuestion(true);
+        return;
+      }
+      continue;
+    }
+
+    // Träff på vanlig fiende
+    for (let j = enemies.length - 1; j >= 0; j--) {
+      const e = enemies[j];
+      if (Math.abs(b.x - e.x) < 24 && Math.abs(b.y - e.y) < 24) {
+        bullets.splice(i, 1);
+        e.hp--;
+        if (e.hp <= 0) {
+          createExplosion(e.x, e.y, '#10b981', 14);
+          enemies.splice(j, 1);
+          const pts = Math.round(50 * cfg.scoreMult);
+          score += pts;
+          killsSinceLastEvent++;
+          updateHUD();
+
+          // Trigga kapsel eller boss med lagom intervall
+          if (killsSinceLastEvent >= cfg.killsPerEvent) {
+            killsSinceLastEvent = 0;
+            if (solvedCount > 0 && solvedCount % 7 === 0 && !bossActive) {
+              spawnBoss();
+            } else {
+              spawnCapsule();
+            }
+          }
+        } else {
+          createExplosion(e.x, e.y, '#f59e0b', 6);
+        }
+        break;
+      }
+    }
+  }
+
+  // Kapsel rörelse
+  if (capsule) {
+    capsule.x += capsule.vx;
+    if (capsule.x < -70 || capsule.x > width + 70) {
+      capsule = null;
+    }
+  }
+
+  // Boss rörelse & skott
+  if (bossActive && boss) {
+    boss.x += boss.vx;
+    if (boss.x < 95 || boss.x > width - 95) boss.vx *= -1;
+
+    if (Math.random() < 0.025 * cfg.enemySpeedMult) {
+      enemyBullets.push({ x: boss.x - 35, y: boss.y + 32, vy: 4.5 });
+      enemyBullets.push({ x: boss.x + 35, y: boss.y + 32, vy: 4.5 });
+    }
+  }
+
+  // Vanliga fiender rörelse & skott
+  if (!bossActive) {
+    if (enemies.length === 0) {
+      wave++;
+      spawnWave();
+    }
+
+    let hitEdge = false;
+    const speed = (1.1 + wave * 0.14) * cfg.enemySpeedMult;
+
+    enemies.forEach(e => {
+      e.x += enemyDir * speed;
+      if (e.x > width - 35 || e.x < 35) hitEdge = true;
+
+      if (Math.random() < cfg.enemyFireRate) {
+        enemyBullets.push({ x: e.x, y: e.y + 18, vy: 3.8 * cfg.enemySpeedMult });
+      }
+    });
+
+    if (hitEdge) {
+      enemyDir *= -1;
+      enemies.forEach(e => {
+        e.y += 18;
+        if (e.y > player.y - 30) {
+          damagePlayer();
+          e.y = 120;
+        }
+      });
+    }
+  }
+
+  // Fiendens skott
+  for (let i = enemyBullets.length - 1; i >= 0; i--) {
+    const eb = enemyBullets[i];
+    eb.y += eb.vy;
+    if (eb.y > height + 20) {
+      enemyBullets.splice(i, 1);
+      continue;
+    }
+    if (Math.abs(eb.x - player.x) < 22 && Math.abs(eb.y - player.y) < 22) {
+      enemyBullets.splice(i, 1);
+      damagePlayer();
+      if (gameState === 'GAMEOVER') return;
+    }
+  }
+
+  // Partiklar & flytande text
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life--;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y -= 0.7;
+    ft.life--;
+    if (ft.life <= 0) floatingTexts.splice(i, 1);
+  }
+}
+
+function draw() {
+  ctx.fillStyle = '#060913';
+  ctx.fillRect(0, 0, width, height);
+
+  // Stjärnor
+  stars.forEach(s => {
+    ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Spelarens skepp
+  if (gameState === 'PLAYING' || gameState === 'QUESTION') {
+    ctx.save();
+    ctx.translate(player.x, player.y);
+
+    // Motorflamma
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.moveTo(-8, 18);
+    ctx.lineTo(8, 18);
+    ctx.lineTo(0, 28 + Math.random() * 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Skeppskropp
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.moveTo(0, -24);
+    ctx.lineTo(22, 18);
+    ctx.lineTo(0, 12);
+    ctx.lineTo(-22, 18);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cockpit
+    ctx.fillStyle = '#00f0ff';
+    ctx.beginPath();
+    ctx.ellipse(0, -2, 6, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // Spelarens skott
+  bullets.forEach(b => {
+    ctx.fillStyle = weaponLevel === 3 ? '#f59e0b' : (weaponLevel === 2 ? '#10b981' : '#00f0ff');
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.fillRect(b.x - 2.5, b.y - 10, 5, 18);
+    ctx.shadowBlur = 0;
+  });
+
+  // Fiendens skott
+  enemyBullets.forEach(eb => {
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(eb.x, eb.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Fiender
+  ctx.font = '28px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  enemies.forEach(e => {
+    ctx.fillText(e.icon, e.x, e.y);
+  });
+
+  // Kunskapskapsel
+  if (capsule) {
+    ctx.save();
+    ctx.translate(capsule.x, capsule.y);
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 34, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.font = '22px sans-serif';
+    ctx.fillText('💰', 0, 1);
+    ctx.restore();
+  }
+
+  // Boss
+  if (bossActive && boss) {
+    ctx.save();
+    ctx.translate(boss.x, boss.y);
+
+    // Sköld-aura
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, boss.w / 2 + 12, boss.h / 2 + 10, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Boss-skepp
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-boss.w / 2, -boss.h / 2, boss.w, boss.h, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = '26px sans-serif';
+    ctx.fillText('🏛️', 0, -4);
+
+    // Sköldmätare
+    const barW = 110;
+    const hpPct = Math.max(0, boss.shieldHp / boss.maxShieldHp);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-barW / 2, 22, barW, 8);
+    ctx.fillStyle = '#00f0ff';
+    ctx.fillRect(-barW / 2, 22, barW * hpPct, 8);
+
+    ctx.restore();
+  }
+
+  // Partiklar
+  particles.forEach(p => {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.max(0, p.life / 45);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+
+  // Flytande texter
+  floatingTexts.forEach(ft => {
+    ctx.fillStyle = ft.color;
+    ctx.font = 'bold 16px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(ft.text, ft.x, ft.y);
+  });
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+
+// ==================== STUDIEGUIDE ====================
+let guideFilter = 'ALL';
+let previousStateBeforeGuide = 'START';
+
+function openStudyGuide() {
+  if (gameState !== 'GUIDE') {
+    previousStateBeforeGuide = gameState;
+  }
+  gameState = 'GUIDE';
+  renderStudyGuide();
+  document.getElementById('guide-overlay').classList.remove('hidden');
+}
+
+function closeStudyGuide() {
+  document.getElementById('guide-overlay').classList.add('hidden');
+  gameState = previousStateBeforeGuide;
+}
+
+function setGuideFilter(cat, btnEl) {
+  guideFilter = cat;
+  document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  btnEl.classList.add('active');
+  renderStudyGuide();
+}
+
+function renderStudyGuide() {
+  const search = document.getElementById('guide-search').value.toLowerCase();
+  const listEl = document.getElementById('guide-list');
+  listEl.innerHTML = '';
+
+  const filtered = QUESTIONS.filter(item => {
+    const matchCat = (guideFilter === 'ALL' || item.category === guideFilter);
+    const matchText = item.q.toLowerCase().includes(search) ||
+                      item.options[item.correct].toLowerCase().includes(search) ||
+                      item.exp.toLowerCase().includes(search);
+    return matchCat && matchText;
+  });
+
+  filtered.forEach((item, idx) => {
+    const div = document.createElement('div');
+    div.className = 'guide-item';
+    div.innerHTML = `
+      <div style="font-size:11px; color:#38bdf8; font-weight:700; margin-bottom:2px;">${item.category}</div>
+      <div class="guide-q">${idx + 1}. ${item.q}</div>
+      <div class="guide-a">✓ Rätt svar: ${item.options[item.correct]}</div>
+      <div class="guide-exp">${item.exp}</div>
+    `;
+    listEl.appendChild(div);
+  });
+}
+</script>
+</body>
+</html>
